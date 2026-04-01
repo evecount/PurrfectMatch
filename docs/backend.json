@@ -1,0 +1,617 @@
+{
+  "entities": {
+    "AnonymousUser": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AnonymousUser",
+      "type": "object",
+      "description": "Represents a user who has visited the app, answered initial questions, and uploaded a selfie, but has not yet registered for a full profile.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AnonymousUser entity."
+        },
+        "initialVisitTimestamp": {
+          "type": "string",
+          "description": "Timestamp when the anonymous user first visited the application.",
+          "format": "date-time"
+        },
+        "originalSelfieUrl": {
+          "type": "string",
+          "description": "URL to the user's uploaded original selfie image.",
+          "format": "uri"
+        },
+        "extractedEyeColor": {
+          "type": "string",
+          "description": "The dominant eye color extracted from the user's original selfie."
+        },
+        "generatedCatAvatarUrl": {
+          "type": "string",
+          "description": "URL to the AI-generated cat avatar based on the user's selfie.",
+          "format": "uri"
+        },
+        "generatedCatEyeColor": {
+          "type": "string",
+          "description": "The eye color of the generated cat avatar, which matches the user's extracted eye color."
+        },
+        "isRegistered": {
+          "type": "boolean",
+          "description": "Indicates whether this anonymous user has proceeded to complete full registration and create a UserProfile."
+        }
+      },
+      "required": [
+        "id",
+        "initialVisitTimestamp",
+        "originalSelfieUrl",
+        "extractedEyeColor",
+        "generatedCatAvatarUrl",
+        "generatedCatEyeColor",
+        "isRegistered"
+      ]
+    },
+    "ProfileQuestion": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ProfileQuestion",
+      "type": "object",
+      "description": "Defines a question that users can answer as part of their profile setup, both pre-registration and post-registration.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ProfileQuestion entity."
+        },
+        "questionText": {
+          "type": "string",
+          "description": "The text content of the question."
+        },
+        "category": {
+          "type": "string",
+          "description": "A category for the question (e.g., 'Onboarding', 'Personality', 'Lifestyle')."
+        },
+        "isPreRegistrationQuestion": {
+          "type": "boolean",
+          "description": "Indicates if this question is part of the initial anonymous onboarding flow before full registration."
+        }
+      },
+      "required": [
+        "id",
+        "questionText",
+        "category",
+        "isPreRegistrationQuestion"
+      ]
+    },
+    "AnonymousUserQuestionAnswer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AnonymousUserQuestionAnswer",
+      "type": "object",
+      "description": "Stores the answers provided by an anonymous user to initial profile questions before registration.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AnonymousUserQuestionAnswer entity."
+        },
+        "anonymousUserId": {
+          "type": "string",
+          "description": "Reference to the AnonymousUser who provided the answer. (Relationship: AnonymousUser 1:N AnonymousUserQuestionAnswer)"
+        },
+        "profileQuestionId": {
+          "type": "string",
+          "description": "Reference to the ProfileQuestion that was answered. (Relationship: ProfileQuestion 1:N AnonymousUserQuestionAnswer)"
+        },
+        "answerText": {
+          "type": "string",
+          "description": "The text content of the anonymous user's answer."
+        }
+      },
+      "required": [
+        "id",
+        "anonymousUserId",
+        "profileQuestionId",
+        "answerText"
+      ]
+    },
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a fully registered user with a complete dating profile, including demographic information and preferences.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "anonymousUserId": {
+          "type": "string",
+          "description": "Reference to the initial AnonymousUser record that this profile originated from. (Relationship: AnonymousUser 1:1 UserProfile)"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's preferred display name or first name."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "The user's date of birth, used to calculate age.",
+          "format": "date"
+        },
+        "gender": {
+          "type": "string",
+          "description": "The user's gender identity."
+        },
+        "sexualOrientation": {
+          "type": "string",
+          "description": "The user's sexual orientation."
+        },
+        "location": {
+          "type": "string",
+          "description": "The user's general location (e.g., city, region)."
+        },
+        "aboutMe": {
+          "type": "string",
+          "description": "A free-text description about the user."
+        },
+        "occupation": {
+          "type": "string",
+          "description": "The user's occupation or job title."
+        },
+        "education": {
+          "type": "string",
+          "description": "The user's education level or institution."
+        },
+        "smokingStatus": {
+          "type": "string",
+          "description": "The user's smoking habits (e.g., 'Never', 'Socially', 'Often')."
+        },
+        "drinkingStatus": {
+          "type": "string",
+          "description": "The user's drinking habits (e.g., 'Never', 'Socially', 'Often')."
+        },
+        "hasKids": {
+          "type": "boolean",
+          "description": "Indicates if the user currently has children."
+        },
+        "wantsKids": {
+          "type": "boolean",
+          "description": "Indicates if the user wants to have children in the future."
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "The user's height in centimeters."
+        },
+        "lastActiveTimestamp": {
+          "type": "string",
+          "description": "Timestamp of the user's last activity on the app.",
+          "format": "date-time"
+        },
+        "preferredGenders": {
+          "type": "array",
+          "description": "An array of genders the user is interested in matching with.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preferredAgeMin": {
+          "type": "number",
+          "description": "The minimum age for preferred matches."
+        },
+        "preferredAgeMax": {
+          "type": "number",
+          "description": "The maximum age for preferred matches."
+        },
+        "preferredLocationRadiusKm": {
+          "type": "number",
+          "description": "The maximum distance in kilometers for preferred matches from the user's location."
+        }
+      },
+      "required": [
+        "id",
+        "anonymousUserId",
+        "displayName",
+        "dateOfBirth",
+        "gender",
+        "sexualOrientation",
+        "location",
+        "aboutMe",
+        "lastActiveTimestamp",
+        "preferredGenders",
+        "preferredAgeMin",
+        "preferredAgeMax"
+      ]
+    },
+    "UserProfilePhoto": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfilePhoto",
+      "type": "object",
+      "description": "Stores individual photo entries for a registered user's profile.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfilePhoto entity."
+        },
+        "userProfileId": {
+          "type": "string",
+          "description": "Reference to the UserProfile this photo belongs to. (Relationship: UserProfile 1:N UserProfilePhoto)"
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "URL to the actual photo image.",
+          "format": "uri"
+        },
+        "isCatAvatar": {
+          "type": "boolean",
+          "description": "Indicates if this photo is an AI-generated cat avatar."
+        },
+        "displayOrder": {
+          "type": "number",
+          "description": "The order in which this photo should be displayed on the user's profile."
+        }
+      },
+      "required": [
+        "id",
+        "userProfileId",
+        "photoUrl",
+        "isCatAvatar",
+        "displayOrder"
+      ]
+    },
+    "UserProfileAnswer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfileAnswer",
+      "type": "object",
+      "description": "Stores answers provided by a registered user to additional profile questions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfileAnswer entity."
+        },
+        "userProfileId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who provided the answer. (Relationship: UserProfile 1:N UserProfileAnswer)"
+        },
+        "profileQuestionId": {
+          "type": "string",
+          "description": "Reference to the ProfileQuestion that was answered. (Relationship: ProfileQuestion 1:N UserProfileAnswer)"
+        },
+        "answerText": {
+          "type": "string",
+          "description": "The text content of the user's answer."
+        }
+      },
+      "required": [
+        "id",
+        "userProfileId",
+        "profileQuestionId",
+        "answerText"
+      ]
+    },
+    "Interaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Interaction",
+      "type": "object",
+      "description": "Records various interactions between user profiles, such as likes or super likes.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Interaction entity."
+        },
+        "initiatorUserProfileId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who initiated the interaction. (Relationship: UserProfile 1:N Interaction)"
+        },
+        "targetUserProfileId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who was the target of the interaction. (Relationship: UserProfile 1:N Interaction)"
+        },
+        "interactionType": {
+          "type": "string",
+          "description": "The type of interaction (e.g., 'Like', 'SuperLike', 'Dislike', 'Favorite')."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp when the interaction occurred.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "initiatorUserProfileId",
+        "targetUserProfileId",
+        "interactionType",
+        "timestamp"
+      ]
+    },
+    "Match": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Match",
+      "type": "object",
+      "description": "Represents a mutual connection between two UserProfiles after a successful matching process.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Match entity."
+        },
+        "userProfileId1": {
+          "type": "string",
+          "description": "Reference to the first UserProfile in the match. (Relationship: UserProfile N:1 Match)"
+        },
+        "userProfileId2": {
+          "type": "string",
+          "description": "Reference to the second UserProfile in the match. (Relationship: UserProfile N:1 Match)"
+        },
+        "matchTimestamp": {
+          "type": "string",
+          "description": "Timestamp when the match was established.",
+          "format": "date-time"
+        },
+        "isMutual": {
+          "type": "boolean",
+          "description": "Always true for a Match, indicating a mutual interest."
+        }
+      },
+      "required": [
+        "id",
+        "userProfileId1",
+        "userProfileId2",
+        "matchTimestamp",
+        "isMutual"
+      ]
+    },
+    "Conversation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Conversation",
+      "type": "object",
+      "description": "Represents a chat conversation between two matched UserProfiles.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Conversation entity."
+        },
+        "matchId": {
+          "type": "string",
+          "description": "Reference to the Match that initiated this conversation. (Relationship: Match 1:1 Conversation)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the conversation was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of the last message sent in this conversation.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "matchId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Represents an individual message within a conversation.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Message entity."
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Reference to the Conversation this message belongs to. (Relationship: Conversation 1:N Message)"
+        },
+        "senderUserProfileId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who sent this message. (Relationship: UserProfile 1:N Message)"
+        },
+        "messageText": {
+          "type": "string",
+          "description": "The text content of the message."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp when the message was sent.",
+          "format": "date-time"
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indicates if the recipient has read this message."
+        }
+      },
+      "required": [
+        "id",
+        "conversationId",
+        "senderUserProfileId",
+        "messageText",
+        "timestamp",
+        "isRead"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/anonymousUsers/{anonymousUserId}",
+        "definition": {
+          "entityName": "AnonymousUser",
+          "schema": {
+            "$ref": "#/backend/entities/AnonymousUser"
+          },
+          "description": "Stores initial data for users who have visited the app and started the onboarding process but have not yet fully registered. Documents are identified by their Firebase anonymous user ID.",
+          "params": [
+            {
+              "name": "anonymousUserId",
+              "description": "The unique Firebase anonymous user ID (UID) for this session."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/anonymousUsers/{anonymousUserId}/answers/{answerId}",
+        "definition": {
+          "entityName": "AnonymousUserQuestionAnswer",
+          "schema": {
+            "$ref": "#/backend/entities/AnonymousUserQuestionAnswer"
+          },
+          "description": "Stores answers provided by an anonymous user to pre-registration profile questions. Includes denormalized 'anonymousUserId' for authorization independence.",
+          "params": [
+            {
+              "name": "anonymousUserId",
+              "description": "The unique Firebase anonymous user ID (UID) of the parent AnonymousUser."
+            },
+            {
+              "name": "answerId",
+              "description": "Unique identifier for the anonymous user's answer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/profileQuestions/{questionId}",
+        "definition": {
+          "entityName": "ProfileQuestion",
+          "schema": {
+            "$ref": "#/backend/entities/ProfileQuestion"
+          },
+          "description": "A global, read-only collection of predefined questions used for both anonymous onboarding and registered user profiles. Write access is restricted to administrators.",
+          "params": [
+            {
+              "name": "questionId",
+              "description": "Unique identifier for the profile question."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/profile",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "The main profile document for a fully registered user, identified by their authenticated Firebase UID. This document is owned by the user but parts of it are discoverable by other users for matching.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase authenticated user ID (UID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/profilePhotos/{photoId}",
+        "definition": {
+          "entityName": "UserProfilePhoto",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfilePhoto"
+          },
+          "description": "Stores individual photo entries for a registered user's profile. Includes denormalized 'userProfileId' matching the parent 'userId' for authorization independence. The initial cat avatar generated during onboarding will be stored here.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase authenticated user ID (UID) of the parent UserProfile."
+            },
+            {
+              "name": "photoId",
+              "description": "Unique identifier for the user profile photo."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/profileAnswers/{answerId}",
+        "definition": {
+          "entityName": "UserProfileAnswer",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfileAnswer"
+          },
+          "description": "Stores answers provided by a registered user to additional profile questions. Includes denormalized 'userProfileId' matching the parent 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase authenticated user ID (UID) of the parent UserProfile."
+            },
+            {
+              "name": "answerId",
+              "description": "Unique identifier for the user's answer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/interactions/{interactionId}",
+        "definition": {
+          "entityName": "Interaction",
+          "schema": {
+            "$ref": "#/backend/entities/Interaction"
+          },
+          "description": "Records various interactions (e.g., 'Like', 'SuperLike') between two registered user profiles. Includes denormalized 'initiatorUserProfileId' and 'targetUserProfileId' for authorization independence.",
+          "params": [
+            {
+              "name": "interactionId",
+              "description": "Unique identifier for the interaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/matches/{matchId}",
+        "definition": {
+          "entityName": "Match",
+          "schema": {
+            "$ref": "#/backend/entities/Match"
+          },
+          "description": "Represents a mutual connection between two registered user profiles. Includes denormalized 'userProfileId1' and 'userProfileId2' for authorization independence.",
+          "params": [
+            {
+              "name": "matchId",
+              "description": "Unique identifier for the match."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/conversations/{conversationId}",
+        "definition": {
+          "entityName": "Conversation",
+          "schema": {
+            "$ref": "#/backend/entities/Conversation"
+          },
+          "description": "Represents a chat conversation between two matched user profiles. Will be logically extended to include a 'participantUserProfileIds' array (containing userProfileId1 and userProfileId2 from the associated Match) for authorization independence.",
+          "params": [
+            {
+              "name": "conversationId",
+              "description": "Unique identifier for the conversation."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/conversations/{conversationId}/messages/{messageId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Stores individual messages within a conversation. Includes denormalized 'senderUserProfileId' and 'participantUserProfileIds' array (copied from the parent conversation) for full authorization independence, avoiding 'get()' calls.",
+          "params": [
+            {
+              "name": "conversationId",
+              "description": "The unique identifier of the parent conversation."
+            },
+            {
+              "name": "messageId",
+              "description": "Unique identifier for the message."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure for Purrfect Match is designed to support a multi-stage user journey, starting with anonymous onboarding and transitioning to a fully registered dating profile, while adhering to robust security and scalability principles. The core design principles of Authorization Independence, Structural Segregation, and consistent Access Modeling are paramount.\n\n**Authorization Independence (CRITICAL):** This structure explicitly avoids hierarchical authorization dependencies (`get()` calls in security rules) by denormalizing all necessary authorization context directly into the documents. For instance:\n*   `AnonymousUserQuestionAnswer` documents contain `anonymousUserId` to tie answers to the specific anonymous user.\n*   `UserProfilePhoto` and `UserProfileAnswer` documents contain `userProfileId` to link them directly to the owning registered user.\n*   `Interaction` and `Match` documents include the `initiatorUserProfileId`, `targetUserProfileId`, `userProfileId1`, and `userProfileId2` respectively, allowing rules to verify participant involvement directly from the document itself.\n*   For `Conversation` documents, the schema will be logically extended to include a `participantUserProfileIds` array, containing the UIDs of both users involved in the conversation. This enables direct access checks for the conversation itself without relying on `matchId` to fetch the related match document.\n*   Crucially, `Message` documents, nested under `Conversations`, will *also* include the `participantUserProfileIds` array (copied from their parent `Conversation`). This allows rules to determine who can read or write a message solely based on the message document's data, eliminating the need for `get()` calls on the parent `Conversation` document. This denormalization ensures atomic operations and simplifies rule debugging.\n\n**Structural Segregation (Homogeneous Security Posture):** Data is segregated into collections based on its security posture and ownership:\n*   `/anonymousUsers/{anonymousUserId}` and its subcollections are private to the anonymous user until registration.\n*   `/users/{userId}` and its subcollections (`profile`, `profilePhotos`, `profileAnswers`) are primarily owned by the registered user but are designed for controlled public readability to facilitate matching.\n*   `/profileQuestions` is a global, read-only collection, accessible by all users (anonymous and registered).\n*   `/interactions`, `/matches`, and `/conversations` are top-level collections for collaborative data, where access is granted to all involved participants.\n\n**Access Modeling (Standardization and Consistency):**\n*   **Private User Data:** `AnonymousUser` and `UserProfile` data, along with their direct subcollections (`answers`, `profilePhotos`, `profileAnswers`), use path-based ownership (`/anonymousUsers/{anonymousUserId}/...` and `/users/{userId}/...`). This makes `request.auth.uid` comparisons straightforward.\n*   **Collaborative Data:** `Interaction`, `Match`, and `Conversation` (and its `Message` subcollection) utilize denormalized participant IDs (e.g., `userProfileId1`, `userProfileId2`, `initiatorUserProfileId`, `targetUserProfileId`, `participantUserProfileIds`). Rules will check if `request.auth.uid` is among these explicitly listed participants.\n\n**QAPs (Rules are not Filters):** This structure enables secure `list` operations without relying on client-side filtering:\n*   For user-owned private data, `list` queries are inherently secure if restricted to the owner's path (e.g., `/users/{userId}/profilePhotos`).\n*   For discoverable user profiles, queries on `/users` can be secured by `where` clauses on public profile attributes (e.g., location, age, preferences) without exposing private data.\n*   For collaborative data (`interactions`, `matches`, `conversations`), `list` operations will use `where` clauses on the denormalized participant IDs (e.g., `where('participantUserProfileIds', 'array-contains', request.auth.uid)`), ensuring that users only retrieve interactions/matches/conversations they are a part of. This design makes authorization intent explicit and simplifies security rules while supporting efficient query patterns required for the application's matching and chat features."
+  }
+}

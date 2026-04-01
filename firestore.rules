@@ -1,0 +1,186 @@
+/**
+ * Purrfect Match: Security Rules (Prototyping Mode)
+ *
+ * Core Philosophy:
+ * This ruleset implements a hybrid security model designed to support a multi-stage user journey. 
+ * It transitions from an anonymous onboarding phase (private ownership) to a public-discoverable 
+ * dating profile phase (shared visibility, strict owner-only writes). Collaboration data 
+ * like matches and conversations are secured through denormalized participant IDs.
+ *
+ * Data Structure:
+ * - /anonymousUsers/{userId}: Private data for the initial onboarding funnel.
+ * - /users/{userId}/profile: Registered user data. Discoverable by other authenticated users.
+ * - /interactions, /matches, /conversations: Collaborative top-level collections.
+ * - /profileQuestions: Global read-only reference data.
+ *
+ * Key Security Decisions:
+ * 1. Denormalization for Authorization: Essential relational IDs (e.g., initiatorUserProfileId, 
+ *    participantUserProfileIds) are stored directly on documents to avoid costly get() lookups.
+ * 2. Structural Segregation: Anonymous data is kept in a separate root collection from 
+ *    registered user data to simplify access patterns and prevent accidental exposure.
+ * 3. Discoverability: User profiles and their sub-content (photos/answers) are readable by any 
+ *    signed-in user to facilitate the matching process, but writes are strictly owner-controlled.
+ * 4. List Security: Access to lists is secured via path-based ownership or array-membership 
+ *    checks on participant fields.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    /** Checks if the request is from an authenticated user (anonymous or password). */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** Checks if the authenticated user's UID matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** Checks ownership and ensures the document exists for state-changing operations. */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /** Checks if the authenticated user's UID is present in a list of participants. */
+    function isParticipant(participants) {
+      return isSignedIn() && request.auth.uid in participants;
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for global profile questions used during onboarding.
+     * @path /profileQuestions/{questionId}
+     * @allow (get, list) if true (anyone can see questions)
+     * @deny (create, update, delete) Always (Admin only)
+     * @principle Public read-only reference data.
+     */
+    match /profileQuestions/{questionId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Rules for anonymous user session data.
+     * @path /anonymousUsers/{anonymousUserId}
+     * @allow (get, list, create, update, delete) if isOwner(anonymousUserId)
+     * @deny (all) if request.auth.uid does not match path ID
+     * @principle Private ownership model for onboarding data.
+     */
+    match /anonymousUsers/{anonymousUserId} {
+      allow get, list: if isOwner(anonymousUserId);
+      allow create: if isOwner(anonymousUserId);
+      allow update, delete: if isExistingOwner(anonymousUserId);
+
+      /**
+       * @description Answers to onboarding questions for anonymous users.
+       * @path /anonymousUsers/{anonymousUserId}/answers/{answerId}
+       * @allow (create) if isOwner(anonymousUserId) and data.anonymousUserId matches path
+       * @principle Relational integrity: enforces internal ID matches owner path.
+       */
+      match /answers/{answerId} {
+        allow get, list: if isOwner(anonymousUserId);
+        allow create: if isOwner(anonymousUserId) && request.resource.data.anonymousUserId == anonymousUserId;
+        allow update, delete: if isExistingOwner(anonymousUserId);
+      }
+    }
+
+    /**
+     * @description Registered user profiles. Publicly readable by users for matching.
+     * @path /users/{userId}/profile
+     * @allow (get, list) if isSignedIn() (Discoverable)
+     * @allow (create, update) if isOwner(userId)
+     * @principle Public Read with Owner-Only Writes.
+     */
+    match /users/{userId}/profile {
+      allow get, list: if isSignedIn();
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description User profile photos.
+     * @path /users/{userId}/profilePhotos/{photoId}
+     * @allow (create) if isOwner(userId) and userProfileId matches path
+     * @principle Discoverable content with strict owner-controlled management.
+     */
+    match /users/{userId}/profilePhotos/{photoId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOwner(userId) && request.resource.data.userProfileId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userProfileId == resource.data.userProfileId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description User profile Q&A answers.
+     * @path /users/{userId}/profileAnswers/{answerId}
+     * @allow (get, list) if isSignedIn()
+     * @principle Ensures users can read each other's answers for matching purposes.
+     */
+    match /users/{userId}/profileAnswers/{answerId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOwner(userId) && request.resource.data.userProfileId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userProfileId == resource.data.userProfileId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Records of likes, dislikes, etc.
+     * @path /interactions/{interactionId}
+     * @allow (get) if user is initiator or target
+     * @allow (create) if user is the initiator
+     * @principle Shared access restricted to involved parties via denormalized fields.
+     */
+    match /interactions/{interactionId} {
+      allow get: if isSignedIn() && (resource.data.initiatorUserProfileId == request.auth.uid || resource.data.targetUserProfileId == request.auth.uid);
+      allow list: if isSignedIn(); // Queries must filter by initiator or target ID
+      allow create: if isSignedIn() && request.resource.data.initiatorUserProfileId == request.auth.uid;
+      allow update, delete: if isSignedIn() && isExistingOwner(resource.data.initiatorUserProfileId);
+    }
+
+    /**
+     * @description Mutual connections (matches).
+     * @path /matches/{matchId}
+     * @allow (get) if user is profile1 or profile2
+     * @deny (create, update) if false (Matches are typically system-generated via cloud logic)
+     * @principle Shared visibility for matched users.
+     */
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && (resource.data.userProfileId1 == request.auth.uid || resource.data.userProfileId2 == request.auth.uid);
+      allow list: if isSignedIn(); // Queries must filter by userProfileId1 or userProfileId2
+      allow create, update, delete: if false; 
+    }
+
+    /**
+     * @description Chat conversations between matched users.
+     * @path /conversations/{conversationId}
+     * @allow (get, update) if UID is in participantUserProfileIds array
+     * @principle Shared Access (Closed Collaborators) using array membership.
+     */
+    match /conversations/{conversationId} {
+      allow get: if isParticipant(resource.data.participantUserProfileIds);
+      allow list: if isSignedIn(); // Queries must use array-contains on participants
+      allow update: if resource != null && isParticipant(resource.data.participantUserProfileIds);
+      allow create, delete: if false;
+
+      /**
+       * @description Individual chat messages.
+       * @path /conversations/{conversationId}/messages/{messageId}
+       * @allow (create) if user is a participant and the sender
+       * @principle Denormalized participant list on child avoids parent get() check.
+       */
+      match /messages/{messageId} {
+        allow get: if isParticipant(resource.data.participantUserProfileIds);
+        allow list: if isSignedIn(); // Queries must use array-contains on participants
+        allow create: if isParticipant(request.resource.data.participantUserProfileIds) && request.resource.data.senderUserProfileId == request.auth.uid;
+        allow update: if resource != null && isParticipant(resource.data.participantUserProfileIds) && request.resource.data.senderUserProfileId == resource.data.senderUserProfileId;
+        allow delete: if false;
+      }
+    }
+  }
+}

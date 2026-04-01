@@ -85,27 +85,27 @@ export default function OnboardingPage() {
 
   if (isUserLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex items-center justify-center min-h-full">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col max-w-md mx-auto w-full px-4 py-8">
+    <div className="flex-1 flex flex-col w-full px-6 py-10">
       {step > 0 && step < totalSteps && (
-        <div className="mb-8">
-          <Progress value={progress} className="h-2" />
-          <p className="text-xs text-muted-foreground mt-2 text-center font-medium">
-            Step {step} of 3
+        <div className="mb-10">
+          <Progress value={progress} className="h-1.5" />
+          <p className="text-[10px] text-muted-foreground mt-2 text-center font-bold uppercase tracking-widest">
+            Question {step} of 3
           </p>
         </div>
       )}
 
       <div className="flex-1 flex flex-col justify-center gap-6">
         {step === 0 && (
-          <div className="text-center space-y-6">
-            <div className="relative h-64 rounded-2xl overflow-hidden shadow-xl border-4 border-white">
+          <div className="text-center space-y-8">
+            <div className="relative h-[320px] rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white">
               <Image 
                 src={currentImg?.imageUrl || ''} 
                 alt="Welcome" 
@@ -113,17 +113,17 @@ export default function OnboardingPage() {
                 className="object-cover"
                 data-ai-hint={currentImg?.imageHint}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-6">
-                <h1 className="text-3xl font-bold text-white text-left leading-tight">
-                  Your journey to <span className="text-primary">connection</span> starts here.
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-8">
+                <h1 className="text-4xl font-black text-white text-left leading-tight">
+                  Find your <span className="text-primary italic">purrfect</span> match.
                 </h1>
               </div>
             </div>
-            <div className="space-y-4">
-              <p className="text-muted-foreground text-lg">
-                Join the community where intentionality meets playfulness.
+            <div className="space-y-6 px-2">
+              <p className="text-muted-foreground text-lg font-medium">
+                Intentional dating for people who know what they want.
               </p>
-              <Button size="lg" className="w-full text-lg h-14 rounded-full shadow-lg hover:scale-[1.02] transition-transform" onClick={handleStart}>
+              <Button size="lg" className="w-full text-lg h-16 rounded-full shadow-xl hover:scale-[1.02] transition-transform bg-primary" onClick={handleStart}>
                 Get Started
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
@@ -132,13 +132,13 @@ export default function OnboardingPage() {
         )}
 
         {step === 1 && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-primary">
-                <CreditCard className="w-5 h-5" />
-                <span className="font-semibold uppercase tracking-wider text-xs">Vitals</span>
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+             <div className="space-y-3">
+              <div className="flex items-center gap-2 text-primary bg-primary/10 w-fit px-3 py-1 rounded-full">
+                <CreditCard className="w-4 h-4" />
+                <span className="font-bold uppercase tracking-wider text-[10px]">The Basics</span>
               </div>
-              <h2 className="text-2xl font-bold">Who pays on the first date?</h2>
+              <h2 className="text-3xl font-black leading-tight">Who pays on the first date?</h2>
             </div>
             
             <RadioGroup onValueChange={(v) => saveStep('whoPays', v)} className="grid gap-4">
@@ -147,7 +147,7 @@ export default function OnboardingPage() {
                   <RadioGroupItem value={opt} id={opt} className="peer sr-only" />
                   <Label
                     htmlFor={opt}
-                    className="flex items-center justify-between p-4 rounded-xl border-2 border-muted bg-popover hover:bg-accent hover:border-primary/50 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all text-lg font-medium"
+                    className="flex items-center justify-between p-5 rounded-2xl border-2 border-muted bg-white hover:bg-zinc-50 hover:border-primary/30 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all text-xl font-bold shadow-sm"
                   >
                     {opt}
                   </Label>
@@ -158,13 +158,13 @@ export default function OnboardingPage() {
         )}
 
         {step === 2 && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-primary">
-                <Target className="w-5 h-5" />
-                <span className="font-semibold uppercase tracking-wider text-xs">Intentions</span>
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-primary bg-primary/10 w-fit px-3 py-1 rounded-full">
+                <Target className="w-4 h-4" />
+                <span className="font-bold uppercase tracking-wider text-[10px]">Intentions</span>
               </div>
-              <h2 className="text-2xl font-bold">What are you looking for?</h2>
+              <h2 className="text-3xl font-black leading-tight">What are you looking for?</h2>
             </div>
 
             <RadioGroup onValueChange={(v) => saveStep('goal', v)} className="grid gap-4">
@@ -177,10 +177,10 @@ export default function OnboardingPage() {
                   <RadioGroupItem value={opt.label} id={opt.label} className="peer sr-only" />
                   <Label
                     htmlFor={opt.label}
-                    className="flex flex-col gap-1 p-4 rounded-xl border-2 border-muted bg-popover hover:bg-accent hover:border-primary/50 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all"
+                    className="flex flex-col gap-1 p-5 rounded-2xl border-2 border-muted bg-white hover:bg-zinc-50 hover:border-primary/30 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all shadow-sm"
                   >
-                    <span className="text-lg font-bold">{opt.label}</span>
-                    <span className="text-sm text-muted-foreground">{opt.sub}</span>
+                    <span className="text-xl font-bold">{opt.label}</span>
+                    <span className="text-sm text-muted-foreground font-medium">{opt.sub}</span>
                   </Label>
                 </div>
               ))}
@@ -189,13 +189,13 @@ export default function OnboardingPage() {
         )}
 
         {step === 3 && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-primary">
-                <Clock className="w-5 h-5" />
-                <span className="font-semibold uppercase tracking-wider text-xs">Availability</span>
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-primary bg-primary/10 w-fit px-3 py-1 rounded-full">
+                <Clock className="w-4 h-4" />
+                <span className="font-bold uppercase tracking-wider text-[10px]">Availability</span>
               </div>
-              <h2 className="text-2xl font-bold">How much time do you have?</h2>
+              <h2 className="text-3xl font-black leading-tight">How much time do you have?</h2>
             </div>
 
             <RadioGroup onValueChange={(v) => saveStep('time', v)} className="grid gap-4">
@@ -208,9 +208,9 @@ export default function OnboardingPage() {
                   <RadioGroupItem value={opt.label} id={opt.label} className="peer sr-only" />
                   <Label
                     htmlFor={opt.label}
-                    className="flex items-center gap-4 p-4 rounded-xl border-2 border-muted bg-popover hover:bg-accent hover:border-primary/50 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all text-lg font-bold"
+                    className="flex items-center gap-5 p-5 rounded-2xl border-2 border-muted bg-white hover:bg-zinc-50 hover:border-primary/30 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all text-xl font-bold shadow-sm"
                   >
-                    <span className="text-2xl">{opt.icon}</span>
+                    <span className="text-3xl">{opt.icon}</span>
                     {opt.label}
                   </Label>
                 </div>
@@ -220,41 +220,50 @@ export default function OnboardingPage() {
         )}
 
         {isAnalyzing && (
-          <div className="flex flex-col items-center justify-center gap-4 text-center">
+          <div className="flex flex-col items-center justify-center gap-6 text-center py-10">
             <div className="relative">
-              <Sparkles className="w-16 h-16 text-primary animate-pulse" />
-              <Loader2 className="absolute inset-0 w-16 h-16 text-accent animate-spin opacity-50" />
+              <Sparkles className="w-20 h-20 text-primary animate-pulse" />
+              <Loader2 className="absolute -inset-2 w-24 h-24 text-accent animate-spin opacity-40" />
             </div>
-            <h3 className="text-xl font-bold">Analyzing your vibe...</h3>
-            <p className="text-muted-foreground">Consulting the dating stars (and AI).</p>
+            <div className="space-y-2">
+              <h3 className="text-2xl font-black">Analyzing your vibe...</h3>
+              <p className="text-muted-foreground font-medium">Reading the digital tea leaves.</p>
+            </div>
           </div>
         )}
 
         {step === totalSteps && vibeResult && (
-          <Card className="border-none shadow-none bg-transparent space-y-6 animate-in zoom-in-95 duration-700">
-            <CardHeader className="p-0 text-center">
-              <div className="mx-auto bg-primary/10 w-20 h-20 rounded-full flex items-center justify-center mb-4">
-                <Sparkles className="w-10 h-10 text-primary" />
+          <div className="space-y-8 animate-in zoom-in-95 duration-700">
+            <div className="text-center space-y-4">
+              <div className="mx-auto bg-primary/10 w-24 h-24 rounded-full flex items-center justify-center mb-2 shadow-inner">
+                <Sparkles className="w-12 h-12 text-primary" />
               </div>
-              <CardTitle className="text-3xl font-black">{vibeResult.vibeTitle}</CardTitle>
-              <CardDescription className="text-lg font-medium text-accent">
-                Compatibility Match: {vibeResult.compatabilityScore}%
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="bg-white/50 backdrop-blur-sm rounded-3xl p-6 border-2 border-primary/20 shadow-inner">
-              <p className="text-lg leading-relaxed italic text-foreground/80">
+              <h2 className="text-4xl font-black tracking-tight">{vibeResult.vibeTitle}</h2>
+              <div className="inline-block px-4 py-2 bg-accent/10 rounded-full">
+                 <span className="text-accent font-black text-sm uppercase tracking-widest">
+                  {vibeResult.compatabilityScore}% Match Quality
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-white p-8 rounded-[2.5rem] border-2 border-primary/10 shadow-xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-4 opacity-10">
+                <Heart className="w-12 h-12 text-primary" />
+              </div>
+              <p className="text-xl leading-relaxed font-medium text-foreground/90 italic">
                 "{vibeResult.analysis}"
               </p>
-            </CardContent>
-            <CardFooter className="p-0 flex flex-col gap-4">
-              <Button size="lg" className="w-full rounded-full h-14 text-lg shadow-lg" onClick={() => window.location.reload()}>
+            </div>
+
+            <div className="space-y-4 pt-4">
+              <Button size="lg" className="w-full rounded-full h-16 text-lg font-bold shadow-xl bg-primary" onClick={() => window.location.reload()}>
                 Create Full Profile
               </Button>
-              <p className="text-xs text-muted-foreground text-center">
-                User ID: {user?.uid.slice(0, 8)}...
+              <p className="text-[10px] text-muted-foreground text-center font-bold uppercase tracking-widest opacity-50">
+                ID: {user?.uid.slice(0, 12)}
               </p>
-            </CardFooter>
-          </Card>
+            </div>
+          </div>
         )}
       </div>
     </div>

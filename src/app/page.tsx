@@ -1,19 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useUser, useFirestore, useAuth, useMemoFirebase } from '@/firebase';
+import { useState, useEffect, useRef } from 'react';
+import { useUser, useFirestore, useAuth } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { analyzeVibe, type AnalyzeVibeOutput } from '@/ai/flows/analyze-vibe-flow';
-import { Heart, CreditCard, Target, Clock, Sparkles, Loader2, ArrowRight } from 'lucide-react';
+import { explainAppMechanic, type ExplainAppOutput } from '@/ai/flows/explain-app-flow';
+import { Heart, CreditCard, Target, Clock, Sparkles, Loader2, ArrowRight, Camera, CheckCircle2, Lock, Users } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function OnboardingPage() {
   const { user, isUserLoading } = useUser();
@@ -28,9 +29,15 @@ export default function OnboardingPage() {
   });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [vibeResult, setVibeResult] = useState<AnalyzeVibeOutput | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [isExplaining, setIsExplaining] = useState(false);
+  const [appExplanation, setAppExplanation] = useState<ExplainAppOutput | null>(null);
+  const [dailyAnswer, setDailyAnswer] = useState('');
 
-  const totalSteps = 4;
-  const progress = ((step) / (totalSteps - 1)) * 100;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const totalSteps = 8; // Steps 0 to 7
+  const progress = (step / (totalSteps - 1)) * 100;
 
   const handleStart = () => {
     if (!user) {
@@ -51,23 +58,55 @@ export default function OnboardingPage() {
       }, { merge: true });
     }
     
-    if (step < totalSteps - 1) {
+    if (step < 3) {
       setStep(step + 1);
     } else {
-      handleComplete(newAnswers);
+      handleVibeAnalysis(newAnswers);
     }
   };
 
-  const handleComplete = async (finalAnswers: typeof answers) => {
+  const handleVibeAnalysis = async (finalAnswers: typeof answers) => {
     setIsAnalyzing(true);
     try {
       const result = await analyzeVibe(finalAnswers);
       setVibeResult(result);
-      setStep(totalSteps); // Move to results step
+      setStep(4); // Vibe Result Step
     } catch (error) {
       console.error("Vibe analysis failed", error);
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result as string;
+        setPhoto(base64String);
+        if (user) {
+          const userRef = doc(firestore, 'anonymousUsers', user.uid);
+          setDocumentNonBlocking(userRef, {
+            originalSelfieUrl: base64String,
+            updatedAt: serverTimestamp(),
+          }, { merge: true });
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleExplainMechanic = async () => {
+    setIsExplaining(true);
+    try {
+      const result = await explainAppMechanic({ vibeTitle: vibeResult?.vibeTitle || 'Newcomer' });
+      setAppExplanation(result);
+      setStep(6); // Explain step
+    } catch (error) {
+      console.error("Explanation failed", error);
+    } finally {
+      setIsExplaining(false);
     }
   };
 
@@ -93,11 +132,11 @@ export default function OnboardingPage() {
 
   return (
     <div className="flex-1 flex flex-col w-full px-6 py-10">
-      {step > 0 && step < totalSteps && (
-        <div className="mb-10">
+      {step > 0 && step < 7 && (
+        <div className="mb-8">
           <Progress value={progress} className="h-1.5" />
           <p className="text-[10px] text-muted-foreground mt-2 text-center font-bold uppercase tracking-widest">
-            Question {step} of 3
+            {step < 4 ? `Step ${step} of 6` : 'Finishing Setup'}
           </p>
         </div>
       )}
@@ -131,6 +170,7 @@ export default function OnboardingPage() {
           </div>
         )}
 
+        {/* Step 1-3: Vibe Questions (Omitted for brevity, kept from original) */}
         {step === 1 && (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
              <div className="space-y-3">
@@ -140,17 +180,11 @@ export default function OnboardingPage() {
               </div>
               <h2 className="text-3xl font-black leading-tight">Who pays on the first date?</h2>
             </div>
-            
             <RadioGroup onValueChange={(v) => saveStep('whoPays', v)} className="grid gap-4">
               {['Me', 'My Date', 'Split', 'We\'ll see'].map((opt) => (
                 <div key={opt}>
                   <RadioGroupItem value={opt} id={opt} className="peer sr-only" />
-                  <Label
-                    htmlFor={opt}
-                    className="flex items-center justify-between p-5 rounded-2xl border-2 border-muted bg-white hover:bg-zinc-50 hover:border-primary/30 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all text-xl font-bold shadow-sm"
-                  >
-                    {opt}
-                  </Label>
+                  <Label htmlFor={opt} className="flex items-center justify-between p-5 rounded-2xl border-2 border-muted bg-white hover:bg-zinc-50 hover:border-primary/30 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all text-xl font-bold shadow-sm">{opt}</Label>
                 </div>
               ))}
             </RadioGroup>
@@ -166,7 +200,6 @@ export default function OnboardingPage() {
               </div>
               <h2 className="text-3xl font-black leading-tight">What are you looking for?</h2>
             </div>
-
             <RadioGroup onValueChange={(v) => saveStep('goal', v)} className="grid gap-4">
               {[
                 { label: 'Relationship', sub: 'Long-term partnership' },
@@ -175,10 +208,7 @@ export default function OnboardingPage() {
               ].map((opt) => (
                 <div key={opt.label}>
                   <RadioGroupItem value={opt.label} id={opt.label} className="peer sr-only" />
-                  <Label
-                    htmlFor={opt.label}
-                    className="flex flex-col gap-1 p-5 rounded-2xl border-2 border-muted bg-white hover:bg-zinc-50 hover:border-primary/30 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all shadow-sm"
-                  >
+                  <Label htmlFor={opt.label} className="flex flex-col gap-1 p-5 rounded-2xl border-2 border-muted bg-white hover:bg-zinc-50 hover:border-primary/30 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all shadow-sm">
                     <span className="text-xl font-bold">{opt.label}</span>
                     <span className="text-sm text-muted-foreground font-medium">{opt.sub}</span>
                   </Label>
@@ -197,19 +227,11 @@ export default function OnboardingPage() {
               </div>
               <h2 className="text-3xl font-black leading-tight">How much time do you have?</h2>
             </div>
-
             <RadioGroup onValueChange={(v) => saveStep('time', v)} className="grid gap-4">
-              {[
-                { label: 'Lots of time', icon: '🏃' },
-                { label: 'A little', icon: '☕' },
-                { label: 'It\'s complicated', icon: '🗓️' }
-              ].map((opt) => (
+              {[{ label: 'Lots of time', icon: '🏃' }, { label: 'A little', icon: '☕' }, { label: 'It\'s complicated', icon: '🗓️' }].map((opt) => (
                 <div key={opt.label}>
                   <RadioGroupItem value={opt.label} id={opt.label} className="peer sr-only" />
-                  <Label
-                    htmlFor={opt.label}
-                    className="flex items-center gap-5 p-5 rounded-2xl border-2 border-muted bg-white hover:bg-zinc-50 hover:border-primary/30 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all text-xl font-bold shadow-sm"
-                  >
+                  <Label htmlFor={opt.label} className="flex items-center gap-5 p-5 rounded-2xl border-2 border-muted bg-white hover:bg-zinc-50 hover:border-primary/30 cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 transition-all text-xl font-bold shadow-sm">
                     <span className="text-3xl">{opt.icon}</span>
                     {opt.label}
                   </Label>
@@ -225,14 +247,11 @@ export default function OnboardingPage() {
               <Sparkles className="w-20 h-20 text-primary animate-pulse" />
               <Loader2 className="absolute -inset-2 w-24 h-24 text-accent animate-spin opacity-40" />
             </div>
-            <div className="space-y-2">
-              <h3 className="text-2xl font-black">Analyzing your vibe...</h3>
-              <p className="text-muted-foreground font-medium">Reading the digital tea leaves.</p>
-            </div>
+            <h3 className="text-2xl font-black">Analyzing your vibe...</h3>
           </div>
         )}
 
-        {step === totalSteps && vibeResult && (
+        {step === 4 && vibeResult && (
           <div className="space-y-8 animate-in zoom-in-95 duration-700">
             <div className="text-center space-y-4">
               <div className="mx-auto bg-primary/10 w-24 h-24 rounded-full flex items-center justify-center mb-2 shadow-inner">
@@ -245,23 +264,123 @@ export default function OnboardingPage() {
                 </span>
               </div>
             </div>
+            <div className="bg-white p-8 rounded-[2.5rem] border-2 border-primary/10 shadow-xl">
+              <p className="text-xl leading-relaxed font-medium text-foreground/90 italic">"{vibeResult.analysis}"</p>
+            </div>
+            <Button size="lg" className="w-full rounded-full h-16 text-lg font-bold shadow-xl bg-primary" onClick={() => setStep(5)}>
+              Next: Profile Photo
+            </Button>
+          </div>
+        )}
 
-            <div className="bg-white p-8 rounded-[2.5rem] border-2 border-primary/10 shadow-xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-4 opacity-10">
-                <Heart className="w-12 h-12 text-primary" />
+        {step === 5 && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-primary bg-primary/10 w-fit px-3 py-1 rounded-full">
+                <Camera className="w-4 h-4" />
+                <span className="font-bold uppercase tracking-wider text-[10px]">Identification</span>
               </div>
-              <p className="text-xl leading-relaxed font-medium text-foreground/90 italic">
-                "{vibeResult.analysis}"
-              </p>
+              <h2 className="text-3xl font-black leading-tight">Upload your best selfie</h2>
+              <p className="text-muted-foreground font-medium">We use this to verify your identity and show you to matches.</p>
             </div>
 
-            <div className="space-y-4 pt-4">
-              <Button size="lg" className="w-full rounded-full h-16 text-lg font-bold shadow-xl bg-primary" onClick={() => window.location.reload()}>
-                Create Full Profile
+            <div 
+              className="relative h-[400px] w-full border-4 border-dashed border-muted rounded-[2.5rem] flex flex-col items-center justify-center cursor-pointer hover:bg-zinc-50 transition-colors overflow-hidden group"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {photo ? (
+                <Image src={photo} alt="Profile" fill className="object-cover" />
+              ) : (
+                <>
+                  <Camera className="w-16 h-16 text-muted-foreground mb-4 group-hover:scale-110 transition-transform" />
+                  <span className="font-bold text-muted-foreground">Tap to upload</span>
+                </>
+              )}
+              <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handlePhotoUpload} />
+            </div>
+
+            {photo && (
+              <Button size="lg" className="w-full rounded-full h-16 text-lg font-bold shadow-xl bg-primary" onClick={handleExplainMechanic} disabled={isExplaining}>
+                {isExplaining ? <Loader2 className="animate-spin" /> : "Looks Great!"}
               </Button>
-              <p className="text-[10px] text-muted-foreground text-center font-bold uppercase tracking-widest opacity-50">
-                ID: {user?.uid.slice(0, 12)}
-              </p>
+            )}
+          </div>
+        )}
+
+        {step === 6 && appExplanation && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-accent bg-accent/10 w-fit px-3 py-1 rounded-full">
+                <Sparkles className="w-4 h-4" />
+                <span className="font-bold uppercase tracking-wider text-[10px]">How it works</span>
+              </div>
+              <h2 className="text-3xl font-black leading-tight">The Purrfect System</h2>
+            </div>
+            <div className="bg-zinc-900 text-white p-8 rounded-[2.5rem] shadow-2xl space-y-6">
+              <p className="text-lg leading-relaxed font-medium opacity-90">{appExplanation.explanation}</p>
+              <div className="pt-4 flex items-center gap-3 text-primary">
+                <CheckCircle2 className="w-6 h-6" />
+                <span className="font-black text-sm uppercase tracking-widest">{appExplanation.cta}</span>
+              </div>
+            </div>
+            <Button size="lg" className="w-full rounded-full h-16 text-lg font-bold shadow-xl bg-primary" onClick={() => setStep(7)}>
+              Enter Daily Dashboard
+            </Button>
+          </div>
+        )}
+
+        {step === 7 && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 h-full flex flex-col">
+            <div className="flex justify-between items-center">
+              <div className="space-y-1">
+                <h3 className="text-xl font-black">Daily Unlock</h3>
+                <p className="text-xs text-muted-foreground font-bold">Answer to see matches</p>
+              </div>
+              <div className="bg-primary/10 text-primary px-4 py-2 rounded-full flex items-center gap-2 font-black text-xs">
+                <Users className="w-4 h-4" />
+                0 Matches
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-8">
+              <div className="bg-white p-8 rounded-[2.5rem] border-2 border-primary shadow-lg space-y-4">
+                <span className="text-xs font-black text-primary uppercase tracking-widest">Today's Question</span>
+                <h2 className="text-2xl font-black leading-tight">If you could only eat one meal for the rest of your life, what would it be?</h2>
+                <div className="relative mt-6">
+                  <textarea 
+                    className="w-full h-32 p-4 rounded-2xl bg-zinc-50 border-none resize-none focus:ring-2 focus:ring-primary font-medium text-lg"
+                    placeholder="Type your answer here..."
+                    value={dailyAnswer}
+                    onChange={(e) => setDailyAnswer(e.target.value)}
+                  />
+                </div>
+                <Button 
+                  className="w-full rounded-full h-14 font-black bg-primary shadow-lg" 
+                  disabled={!dailyAnswer}
+                  onClick={() => {
+                    // In a real app, this would update a 'dailyAnswers' collection
+                    alert("Answer saved! Your matches are being prepared...");
+                  }}
+                >
+                  Save Answer
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                  <Lock className="w-4 h-4" />
+                  Locked Matches
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {[1, 2].map((i) => (
+                    <div key={i} className="aspect-[3/4] rounded-[2rem] bg-zinc-200 animate-pulse relative overflow-hidden">
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <Lock className="w-8 h-8 text-zinc-400" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}

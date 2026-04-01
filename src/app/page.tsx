@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useUser, useFirestore, useAuth } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, collection } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
@@ -33,6 +33,7 @@ export default function OnboardingPage() {
   const [isExplaining, setIsExplaining] = useState(false);
   const [appExplanation, setAppExplanation] = useState<ExplainAppOutput | null>(null);
   const [dailyAnswer, setDailyAnswer] = useState('');
+  const [isSavingDaily, setIsSavingDaily] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -110,6 +111,25 @@ export default function OnboardingPage() {
     }
   };
 
+  const handleSaveDailyAnswer = () => {
+    if (!user || !dailyAnswer) return;
+    setIsSavingDaily(true);
+    
+    // In this MVP, we store daily answers under the user's profile path for simplicity
+    const answerRef = doc(firestore, 'users', user.uid, 'profileAnswers', 'daily-question-' + new Date().toISOString().split('T')[0]);
+    setDocumentNonBlocking(answerRef, {
+      answerText: dailyAnswer,
+      profileQuestionId: 'daily-global-1',
+      timestamp: serverTimestamp(),
+      userProfileId: user.uid
+    }, { merge: true });
+
+    setTimeout(() => {
+      setIsSavingDaily(false);
+      alert("Answer saved! You're one step closer to unlocking matches.");
+    }, 1000);
+  };
+
   const getStepImage = () => {
     switch(step) {
       case 0: return PlaceHolderImages.find(i => i.id === 'welcome-hero');
@@ -145,13 +165,19 @@ export default function OnboardingPage() {
         {step === 0 && (
           <div className="text-center space-y-8">
             <div className="relative h-[320px] rounded-[2.5rem] overflow-hidden shadow-2xl border-4 border-white">
-              <Image 
-                src={currentImg?.imageUrl || ''} 
-                alt="Welcome" 
-                fill 
-                className="object-cover"
-                data-ai-hint={currentImg?.imageHint}
-              />
+              {currentImg?.imageUrl ? (
+                <Image 
+                  src={currentImg.imageUrl} 
+                  alt="Welcome" 
+                  fill 
+                  className="object-cover"
+                  data-ai-hint={currentImg.imageHint}
+                />
+              ) : (
+                <div className="w-full h-full bg-zinc-200 flex items-center justify-center">
+                  <Heart className="w-12 h-12 text-primary/20" />
+                </div>
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-8">
                 <h1 className="text-4xl font-black text-white text-left leading-tight">
                   Find your <span className="text-primary italic">purrfect</span> match.
@@ -170,7 +196,6 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* Step 1-3: Vibe Questions (Omitted for brevity, kept from original) */}
         {step === 1 && (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
              <div className="space-y-3">
@@ -356,13 +381,10 @@ export default function OnboardingPage() {
                 </div>
                 <Button 
                   className="w-full rounded-full h-14 font-black bg-primary shadow-lg" 
-                  disabled={!dailyAnswer}
-                  onClick={() => {
-                    // In a real app, this would update a 'dailyAnswers' collection
-                    alert("Answer saved! Your matches are being prepared...");
-                  }}
+                  disabled={!dailyAnswer || isSavingDaily}
+                  onClick={handleSaveDailyAnswer}
                 >
-                  Save Answer
+                  {isSavingDaily ? <Loader2 className="animate-spin" /> : "Save Answer"}
                 </Button>
               </div>
 

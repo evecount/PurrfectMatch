@@ -1,0 +1,28 @@
+{
+  "placeholderImages": [
+    {
+      "id": "welcome-hero",
+      "description": "A happy couple laughing on a first date",
+      "imageUrl": "https://picsum.photos/seed/dating1/800/600",
+      "imageHint": "couple date"
+    },
+    {
+      "id": "payment-question",
+      "description": "A bill on a table at a fancy restaurant",
+      "imageUrl": "https://picsum.photos/seed/pay/800/600",
+      "imageHint": "restaurant bill"
+    },
+    {
+      "id": "relationship-goal",
+      "description": "Two people holding hands at sunset",
+      "imageUrl": "https://picsum.photos/seed/love/800/600",
+      "imageHint": "holding hands"
+    },
+    {
+      "id": "time-commitment",
+      "description": "An hourglass with sand falling",
+      "imageUrl": "https://picsum.photos/seed/time/800/600",
+      "imageHint": "hourglass time"
+    }
+  ]
+}
